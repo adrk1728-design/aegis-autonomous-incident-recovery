@@ -1,0 +1,12 @@
+cd "$env:USERPROFILE\Downloads\aegis-incident-recovery"
+
+git init
+git add .
+git commit -m "Build Aegis autonomous incident recovery engine"
+git branch -M main
+
+# Create an empty GitHub repository named aegis-incident-recovery.
+# Replace YOUR_USERNAME below.
+
+git remote add origin https://github.com/YOUR_USERNAME/aegis-incident-recovery.git
+git push -u origin main

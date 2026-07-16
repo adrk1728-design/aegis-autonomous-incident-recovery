@@ -1,0 +1,605 @@
+{
+  "name": "Aegis \u2014 Autonomous Incident Recovery Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# AEGIS \u2014 Autonomous Incident Recovery Engine\n\nProduction-style webhook workflow for diagnosing failed APIs and AI automations.\n\n**Pipeline:** intake \u2192 validation \u2192 diagnostics \u2192 root cause \u2192 recovery plan \u2192 safe repair \u2192 verification \u2192 incident report.\n\nThe core path is deterministic so the demo works without paid credentials.",
+        "height": 360,
+        "width": 620,
+        "color": 5
+      },
+      "id": "f991ecf4-7b23-4289-a829-27f14826dab3",
+      "name": "Aegis Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1420,
+        -520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## POST body example\n```json\n{\n  \"service\": \"checkout-assistant\",\n  \"statusCode\": 429,\n  \"latencyMs\": 9200,\n  \"errorMessage\": \"rate limit exceeded\",\n  \"responseBody\": \"\",\n  \"expectedSchema\": [\"answer\", \"confidence\"],\n  \"attempt\": 1,\n  \"environment\": \"production\"\n}\n```\n\nUse the test webhook while building, then activate the workflow and use the production webhook.",
+        "height": 410,
+        "width": 620,
+        "color": 7
+      },
+      "id": "a3fd86ab-2d87-4101-9b7a-d99ca19bb711",
+      "name": "Request Contract",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1420,
+        -110
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Reliability design\n- Correlation ID for every incident\n- Strict payload contract\n- Severity and confidence scoring\n- Bounded retry policy\n- No automatic destructive actions\n- Verification before declaring recovery\n- Human escalation for critical/uncertain incidents\n- Structured API response for a Vercel dashboard",
+        "height": 350,
+        "width": 540,
+        "color": 4
+      },
+      "id": "a3fc466c-bef6-453f-95bb-cbf987996008",
+      "name": "Architecture Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        -520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Guardrails\nAegis recommends or simulates safe recovery actions. It does **not** modify production infrastructure.\n\nAutomatic actions are limited to:\n- bounded retry\n- payload normalization\n- fallback response selection\n- schema repair\n- cache recommendation\n\nCredential, security, data-loss, and unknown critical failures are escalated.",
+        "height": 350,
+        "width": 560,
+        "color": 3
+      },
+      "id": "b49dfd6c-2d90-42c8-af01-43cca8a783b1",
+      "name": "Recovery Policy",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        -520
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aegis-analyze",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "fa9f601c-3e33-4689-a2bb-aac8b80399fe",
+      "name": "Incident Intake",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1260,
+        500
+      ],
+      "notes": "Public API entry point. Change allowedOrigins to your Vercel domain before production.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $json.body ?? $json;\nconst now = new Date();\nconst random = Math.random().toString(36).slice(2, 10).toUpperCase();\n\nconst cleanText = (value, max = 5000) => {\n  if (value === null || value === undefined) return '';\n  if (typeof value === 'string') return value.trim().slice(0, max);\n  try { return JSON.stringify(value).slice(0, max); } catch { return String(value).slice(0, max); }\n};\n\nconst statusCode = Number(incoming.statusCode ?? incoming.status_code ?? 0);\nconst latencyMs = Number(incoming.latencyMs ?? incoming.latency_ms ?? 0);\nconst attempt = Math.max(1, Number(incoming.attempt ?? 1));\n\nreturn [{\n  json: {\n    incidentId: `AEG-${now.toISOString().slice(0,10).replaceAll('-','')}-${random}`,\n    receivedAt: now.toISOString(),\n    service: cleanText(incoming.service || incoming.workflow || 'unknown-service', 120),\n    environment: cleanText(incoming.environment || 'unknown', 40).toLowerCase(),\n    statusCode: Number.isFinite(statusCode) ? statusCode : 0,\n    latencyMs: Number.isFinite(latencyMs) ? latencyMs : 0,\n    errorMessage: cleanText(incoming.errorMessage ?? incoming.error ?? '', 2000),\n    responseBody: cleanText(incoming.responseBody ?? incoming.response ?? '', 8000),\n    requestPayload: incoming.requestPayload ?? incoming.request ?? null,\n    expectedSchema: Array.isArray(incoming.expectedSchema) ? incoming.expectedSchema.slice(0, 30) : [],\n    attempt,\n    metadata: typeof incoming.metadata === 'object' && incoming.metadata ? incoming.metadata : {},\n    aegisVersion: '1.0.0'\n  }\n}];"
+      },
+      "id": "886d457e-efb0-4b6b-8287-1f941e9f34f0",
+      "name": "Normalize Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1020,
+        500
+      ],
+      "notes": "Creates a stable incident envelope and prevents oversized/unexpected values from propagating.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $json;\nconst errors = [];\nconst warnings = [];\n\nif (!x.service || x.service === 'unknown-service') errors.push('service is required');\nif (!Number.isFinite(x.statusCode) || x.statusCode < 0 || x.statusCode > 599) errors.push('statusCode must be between 0 and 599');\nif (!Number.isFinite(x.latencyMs) || x.latencyMs < 0) errors.push('latencyMs must be a non-negative number');\nif (!['production','staging','development','test','unknown'].includes(x.environment)) warnings.push('environment is non-standard');\nif (!x.errorMessage && !x.responseBody && x.statusCode < 400 && x.latencyMs < 3000) warnings.push('No obvious failure signal was supplied');\n\nreturn [{ json: { ...x, validation: { valid: errors.length === 0, errors, warnings } } }];"
+      },
+      "id": "33adac7e-19df-47e7-9848-9e360e655d5b",
+      "name": "Validate Contract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -780,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "eb8e804a-7ba2-4696-ae74-948d4ba2182d",
+              "leftValue": "={{ $json.validation.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d32786f9-0e27-4b7d-ab7f-af3cf520624f",
+      "name": "Contract Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -540,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ok: false,\n    incidentId: $json.incidentId,\n    status: 'rejected',\n    message: 'Aegis could not analyze this incident because the request contract is invalid.',\n    validation: $json.validation,\n    requiredExample: {\n      service: 'checkout-assistant',\n      statusCode: 500,\n      latencyMs: 4200,\n      errorMessage: 'upstream timeout',\n      responseBody: '',\n      expectedSchema: ['answer','confidence'],\n      attempt: 1,\n      environment: 'production'\n    }\n  }\n}];"
+      },
+      "id": "ccd055a6-0c06-4c6f-8742-cb2f7b4fb832",
+      "name": "Build Rejection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -300,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $json;\nconst text = `${x.errorMessage} ${x.responseBody}`.toLowerCase();\n\nconst signals = {\n  timeout: x.latencyMs >= 8000 || /timeout|timed out|deadline exceeded|gateway timeout/.test(text),\n  rateLimit: x.statusCode === 429 || /rate.?limit|too many requests|quota/.test(text),\n  authentication: [401,403].includes(x.statusCode) || /unauthori[sz]ed|forbidden|invalid api key|token expired|credential/.test(text),\n  serverError: x.statusCode >= 500 || /internal server error|bad gateway|service unavailable/.test(text),\n  malformedJson: /unexpected token|invalid json|json parse|unterminated/.test(text),\n  emptyResponse: !x.responseBody.trim(),\n  schemaMismatch: false,\n  hallucinationRisk: /i think|probably|maybe|cannot verify|as an ai/.test(text),\n  clientError: x.statusCode >= 400 && x.statusCode < 500 && ![401,403,429].includes(x.statusCode)\n};\n\nif (x.responseBody && x.expectedSchema.length) {\n  try {\n    const parsed = JSON.parse(x.responseBody);\n    signals.schemaMismatch = x.expectedSchema.some(key => !(key in parsed));\n  } catch {\n    signals.malformedJson = true;\n    signals.schemaMismatch = true;\n  }\n}\n\nreturn [{ json: { ...x, signals } }];"
+      },
+      "id": "4e09b804-7846-42aa-b33f-198fb75d4072",
+      "name": "Extract Failure Signals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -300,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $json.signals;\nlet category = 'unknown';\nlet rootCause = 'Insufficient evidence to identify a single root cause.';\nlet confidence = 0.45;\n\nif (s.authentication) {\n  category = 'authentication_failure';\n  rootCause = 'The upstream request was rejected because credentials are missing, invalid, expired, or lack permission.';\n  confidence = 0.96;\n} else if (s.rateLimit) {\n  category = 'rate_limit';\n  rootCause = 'The provider rejected the request because the allowed request or token quota was exceeded.';\n  confidence = 0.97;\n} else if (s.timeout) {\n  category = 'timeout';\n  rootCause = 'The operation exceeded an acceptable execution window, likely due to a slow dependency or overloaded service.';\n  confidence = 0.91;\n} else if (s.malformedJson || s.schemaMismatch) {\n  category = 'output_contract_failure';\n  rootCause = 'The response does not satisfy the expected machine-readable output contract.';\n  confidence = 0.92;\n} else if (s.serverError) {\n  category = 'upstream_server_failure';\n  rootCause = 'An upstream service returned a 5xx-class failure.';\n  confidence = 0.88;\n} else if (s.emptyResponse) {\n  category = 'empty_response';\n  rootCause = 'The workflow completed without a usable response body.';\n  confidence = 0.84;\n} else if (s.clientError) {\n  category = 'invalid_request';\n  rootCause = 'The upstream service rejected the request as invalid or unsupported.';\n  confidence = 0.86;\n} else if (s.hallucinationRisk) {\n  category = 'response_quality_risk';\n  rootCause = 'The response contains uncertainty markers and should be verified before use.';\n  confidence = 0.68;\n}\n\nreturn [{ json: { ...$json, diagnosis: { category, rootCause, confidence } } }];"
+      },
+      "id": "cd0ab220-fe52-4963-b86f-f7096f582af1",
+      "name": "Classify Root Cause",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $json;\nlet score = 20;\n\nif (x.environment === 'production') score += 20;\nif (x.statusCode >= 500) score += 25;\nif ([401,403].includes(x.statusCode)) score += 20;\nif (x.statusCode === 429) score += 15;\nif (x.latencyMs >= 8000) score += 15;\nelse if (x.latencyMs >= 3000) score += 8;\nif (x.signals.emptyResponse) score += 10;\nif (x.signals.schemaMismatch) score += 12;\nif (x.attempt >= 3) score += 12;\n\nscore = Math.min(100, score);\nconst level = score >= 80 ? 'critical' : score >= 60 ? 'high' : score >= 35 ? 'medium' : 'low';\n\nreturn [{ json: { ...x, severity: { score, level } } }];"
+      },
+      "id": "c10680ec-926b-47dd-b57b-034242a1b8c6",
+      "name": "Score Severity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $json;\nconst c = x.diagnosis.category;\nconst policies = {\n  rate_limit: {\n    automatic: true,\n    strategy: 'bounded_exponential_backoff',\n    maxAttempts: 3,\n    delaySeconds: Math.min(60, 2 ** x.attempt * 2),\n    actions: ['Respect Retry-After when supplied', 'Apply exponential backoff with jitter', 'Route to a fallback provider after the retry budget is exhausted']\n  },\n  timeout: {\n    automatic: true,\n    strategy: 'timeout_retry_then_fallback',\n    maxAttempts: 2,\n    delaySeconds: 2,\n    actions: ['Retry once with a stricter timeout', 'Reduce payload size where possible', 'Use a healthy fallback endpoint if verification fails']\n  },\n  output_contract_failure: {\n    automatic: true,\n    strategy: 'schema_repair',\n    maxAttempts: 2,\n    delaySeconds: 0,\n    actions: ['Extract the first valid JSON object', 'Add missing nullable fields', 'Revalidate against the expected schema']\n  },\n  empty_response: {\n    automatic: true,\n    strategy: 'single_retry',\n    maxAttempts: 2,\n    delaySeconds: 1,\n    actions: ['Retry once', 'Return a controlled fallback response if the result remains empty']\n  },\n  upstream_server_failure: {\n    automatic: true,\n    strategy: 'retry_then_circuit_breaker',\n    maxAttempts: 2,\n    delaySeconds: 3,\n    actions: ['Retry with jitter', 'Open a temporary circuit after repeated failures', 'Use fallback service or cached response']\n  },\n  invalid_request: {\n    automatic: false,\n    strategy: 'request_correction',\n    maxAttempts: 0,\n    delaySeconds: 0,\n    actions: ['Inspect required parameters', 'Correct payload mapping', 'Resubmit only after validation']\n  },\n  authentication_failure: {\n    automatic: false,\n    strategy: 'credential_escalation',\n    maxAttempts: 0,\n    delaySeconds: 0,\n    actions: ['Do not retry with the same credential', 'Verify secret scope and expiry', 'Escalate to an authorized operator']\n  },\n  response_quality_risk: {\n    automatic: false,\n    strategy: 'human_verification',\n    maxAttempts: 0,\n    delaySeconds: 0,\n    actions: ['Retrieve supporting evidence', 'Run a second-pass evaluator', 'Require human approval for high-impact usage']\n  },\n  unknown: {\n    automatic: false,\n    strategy: 'human_investigation',\n    maxAttempts: 0,\n    delaySeconds: 0,\n    actions: ['Collect logs and trace IDs', 'Compare with the last healthy execution', 'Escalate with the generated incident report']\n  }\n};\n\nconst recovery = policies[c] || policies.unknown;\nconst blocked = x.severity.level === 'critical' && x.diagnosis.confidence < 0.7;\n\nreturn [{ json: { ...x, recovery: { ...recovery, automatic: recovery.automatic && !blocked, blockedByGuardrail: blocked } } }];"
+      },
+      "id": "b528595f-6b2a-42be-8ec0-56803940a5df",
+      "name": "Select Recovery Policy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $json;\nlet repairedResponse = null;\nlet repairApplied = false;\nlet repairNotes = [];\n\nif (x.recovery.strategy === 'schema_repair' && x.responseBody) {\n  try {\n    let candidate = x.responseBody.trim();\n    const first = candidate.indexOf('{');\n    const last = candidate.lastIndexOf('}');\n    if (first >= 0 && last > first) candidate = candidate.slice(first, last + 1);\n    const parsed = JSON.parse(candidate);\n    for (const key of x.expectedSchema) {\n      if (!(key in parsed)) parsed[key] = null;\n    }\n    repairedResponse = parsed;\n    repairApplied = true;\n    repairNotes.push('Extracted and normalized a JSON object.');\n    repairNotes.push('Inserted missing expected fields with null values.');\n  } catch {\n    repairNotes.push('Automatic schema repair was not safe; manual correction is required.');\n  }\n}\n\nif (x.recovery.strategy === 'single_retry' && !x.responseBody) {\n  repairedResponse = {\n    status: 'degraded',\n    message: 'The upstream service returned no content. A controlled fallback was generated.',\n    incidentId: x.incidentId\n  };\n  repairApplied = true;\n  repairNotes.push('Generated a non-destructive fallback response.');\n}\n\nreturn [{ json: { ...x, repair: { applied: repairApplied, repairedResponse, notes: repairNotes } } }];"
+      },
+      "id": "e6c5a6dd-92f5-49ef-98ae-b2c3c50007a0",
+      "name": "Generate Safe Repair",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $json;\nlet passed = false;\nconst checks = [];\n\nif (x.repair.applied) {\n  checks.push({ name: 'repair_generated', passed: true });\n  if (x.expectedSchema.length && x.repair.repairedResponse && typeof x.repair.repairedResponse === 'object') {\n    const schemaPassed = x.expectedSchema.every(k => k in x.repair.repairedResponse);\n    checks.push({ name: 'expected_schema', passed: schemaPassed });\n    passed = schemaPassed;\n  } else {\n    checks.push({ name: 'safe_fallback', passed: Boolean(x.repair.repairedResponse) });\n    passed = Boolean(x.repair.repairedResponse);\n  }\n} else {\n  checks.push({ name: 'automatic_repair', passed: false, reason: 'No safe local repair was applicable.' });\n}\n\nconst status = passed ? 'recovered' : x.recovery.automatic ? 'recovery_planned' : 'escalation_required';\nreturn [{ json: { ...x, verification: { passed, status, checks } } }];"
+      },
+      "id": "3f22add3-e743-4a8f-9ce4-a86cf4b66418",
+      "name": "Verify Recovery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $json;\nlet before = 100 - x.severity.score;\nlet after = before;\n\nif (x.verification.passed) after += 45;\nelse if (x.recovery.automatic) after += 18;\nif (x.diagnosis.confidence >= 0.9) after += 5;\nif (x.recovery.blockedByGuardrail) after -= 10;\n\nbefore = Math.max(0, Math.min(100, before));\nafter = Math.max(0, Math.min(100, after));\n\nreturn [{\n  json: {\n    ...x,\n    health: {\n      before,\n      after,\n      improvement: after - before,\n      grade: after >= 90 ? 'A' : after >= 75 ? 'B' : after >= 60 ? 'C' : after >= 40 ? 'D' : 'F'\n    }\n  }\n}];"
+      },
+      "id": "627c890a-ce03-49df-b532-c541f2fc76e1",
+      "name": "Calculate Health Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const start = new Date($json.receivedAt).getTime();\nconst at = (offset) => new Date(start + offset).toISOString();\n\nreturn [{\n  json: {\n    ...$json,\n    timeline: [\n      { at: at(0), stage: 'intake', detail: 'Incident received and correlation ID assigned.' },\n      { at: at(35), stage: 'validation', detail: 'Payload contract validated.' },\n      { at: at(70), stage: 'diagnostics', detail: 'Failure signals extracted.' },\n      { at: at(110), stage: 'root_cause', detail: `${$json.diagnosis.category} identified with ${Math.round($json.diagnosis.confidence * 100)}% confidence.` },\n      { at: at(145), stage: 'policy', detail: `${$json.recovery.strategy} selected.` },\n      { at: at(190), stage: 'verification', detail: `Final status: ${$json.verification.status}.` }\n    ]\n  }\n}];"
+      },
+      "id": "959911e6-44f0-458a-a9cb-f2d1295579a2",
+      "name": "Build Incident Timeline",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x = $json;\nconst nextAction = x.verification.passed\n  ? 'Monitor the next executions and close the incident after stability is confirmed.'\n  : x.recovery.automatic\n    ? `Execute ${x.recovery.strategy} within the configured retry budget, then re-run verification.`\n    : 'Assign the incident to an authorized operator with logs, trace IDs, and credential-safe context.';\n\nreturn [{\n  json: {\n    ok: true,\n    incident: {\n      id: x.incidentId,\n      service: x.service,\n      environment: x.environment,\n      receivedAt: x.receivedAt,\n      status: x.verification.status\n    },\n    diagnosis: {\n      category: x.diagnosis.category,\n      rootCause: x.diagnosis.rootCause,\n      confidencePercent: Math.round(x.diagnosis.confidence * 100),\n      severity: x.severity\n    },\n    recovery: {\n      strategy: x.recovery.strategy,\n      automatic: x.recovery.automatic,\n      blockedByGuardrail: x.recovery.blockedByGuardrail,\n      maxAttempts: x.recovery.maxAttempts,\n      delaySeconds: x.recovery.delaySeconds,\n      actions: x.recovery.actions,\n      repair: x.repair,\n      verification: x.verification\n    },\n    health: x.health,\n    nextAction,\n    timeline: x.timeline,\n    warnings: x.validation.warnings,\n    meta: {\n      engine: 'Aegis Autonomous Incident Recovery Engine',\n      version: x.aegisVersion,\n      generatedAt: new Date().toISOString()\n    }\n  }\n}];"
+      },
+      "id": "c7f8bc3d-9c95-4a1a-95b8-c63b7e671494",
+      "name": "Assemble Executive Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "X-Aegis-Engine",
+                "value": "v1"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a0f09bce-58aa-4519-95ca-1fd87c5c49a9",
+      "name": "Return Incident Report",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2040,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "ee04bd56-6de5-4ed8-a8f1-f6ce4bed44d2",
+      "name": "Return Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -40,
+        740
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "89def3f0-cb52-427b-92db-2b2d369fe2ec",
+      "name": "Run Demo Incident",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1260,
+        980
+      ],
+      "notes": "Use this branch to demonstrate the engine without Postman or a frontend.",
+      "notesInFlow": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "be2d9868-1b8c-4cb0-9fec-16b3c90bcc97",
+              "name": "body.service",
+              "value": "checkout-ai-assistant",
+              "type": "string"
+            },
+            {
+              "id": "6b7a9d93-6ba1-4499-ac23-c697c645353b",
+              "name": "body.environment",
+              "value": "production",
+              "type": "string"
+            },
+            {
+              "id": "68d1570c-c901-41ad-a178-04dc91145202",
+              "name": "body.statusCode",
+              "value": 429,
+              "type": "number"
+            },
+            {
+              "id": "56078d92-b11a-4af6-93eb-8ec414f86776",
+              "name": "body.latencyMs",
+              "value": 9200,
+              "type": "number"
+            },
+            {
+              "id": "b206b88a-288e-4e14-b539-994b1f071ab1",
+              "name": "body.errorMessage",
+              "value": "Rate limit exceeded after upstream timeout",
+              "type": "string"
+            },
+            {
+              "id": "08de6205-fe2e-401f-9477-972cf8d71230",
+              "name": "body.responseBody",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "b2648aa9-e779-4d1f-99fa-ee66e13713ee",
+              "name": "body.expectedSchema",
+              "value": "=[\"answer\",\"confidence\"]",
+              "type": "array"
+            },
+            {
+              "id": "e3aa4255-d515-4e8d-9015-13168cc3abbc",
+              "name": "body.attempt",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c86937a-3d46-464b-b635-48a32e295cca",
+      "name": "Demo Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1020,
+        980
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { ...$json, demoMode: true, note: 'Webhook response node is bypassed during manual execution. Inspect this node for the complete incident report.' } }];"
+      },
+      "id": "39926072-0060-49a6-9ede-6647fd508089",
+      "name": "Demo Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        980
+      ],
+      "disabled": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Incident Intake": {
+      "main": [
+        [
+          {
+            "node": "Normalize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Request": {
+      "main": [
+        [
+          {
+            "node": "Validate Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Contract": {
+      "main": [
+        [
+          {
+            "node": "Contract Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contract Valid?": {
+      "main": [
+        [
+          {
+            "node": "Extract Failure Signals",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Rejection": {
+      "main": [
+        [
+          {
+            "node": "Return Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Failure Signals": {
+      "main": [
+        [
+          {
+            "node": "Classify Root Cause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Root Cause": {
+      "main": [
+        [
+          {
+            "node": "Score Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Severity": {
+      "main": [
+        [
+          {
+            "node": "Select Recovery Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Recovery Policy": {
+      "main": [
+        [
+          {
+            "node": "Generate Safe Repair",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Safe Repair": {
+      "main": [
+        [
+          {
+            "node": "Verify Recovery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Recovery": {
+      "main": [
+        [
+          {
+            "node": "Calculate Health Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Health Score": {
+      "main": [
+        [
+          {
+            "node": "Build Incident Timeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Incident Timeline": {
+      "main": [
+        [
+          {
+            "node": "Assemble Executive Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble Executive Report": {
+      "main": [
+        [
+          {
+            "node": "Return Incident Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "versionId": "0e3ba0e2-4b01-4fe2-95cf-121f9aa9b1a2",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

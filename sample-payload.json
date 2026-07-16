@@ -1,0 +1,11 @@
+{
+  "service": "checkout-ai-assistant",
+  "environment": "production",
+  "statusCode": 429,
+  "latencyMs": 9200,
+  "errorMessage": "Rate limit exceeded after upstream timeout",
+  "responseBody": "",
+  "expectedSchema": ["answer", "confidence"],
+  "attempt": 1,
+  "metadata": {"source": "portfolio-demo"}
+}

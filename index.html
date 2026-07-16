@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aegis autonomous incident recovery engine" />
+  <title>Aegis — Incident Recovery Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand"><b>A</b><span><strong>AEGIS</strong><small>INCIDENT RECOVERY ENGINE</small></span></div>
+    <div class="online"><i></i> Production API online</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">AUTONOMOUS RELIABILITY SYSTEM</p>
+        <h1>Diagnose failed AI workflows. <span>Generate guarded recovery plans.</span></h1>
+        <p class="lede">A live n8n system that validates incidents, detects failure signals, identifies root causes, scores severity, selects a safe recovery strategy and returns a structured report.</p>
+        <div class="hero-actions">
+          <button id="runDemo" class="primary">Run live incident</button>
+          <button id="schemaDemo" class="secondary">Load schema failure</button>
+        </div>
+      </div>
+      <div class="console">
+        <div class="console-bar"><span>● ● ●</span><b>live-engine.log</b><em>LIVE</em></div>
+        <pre id="consoleLog">[ready] production webhook connected
+[guardrails] destructive actions disabled
+[waiting] submit an incident for analysis</pre>
+      </div>
+    </section>
+
+    <section class="stats">
+      <article><small>Detection layers</small><strong>08</strong><p>Timeout, rate limit, auth, schema, server, empty, quality, request.</p></article>
+      <article><small>Recovery policies</small><strong>09</strong><p>Bounded, explainable and non-destructive strategies.</p></article>
+      <article><small>Confidence</small><strong id="confidenceStat">—</strong><p>Calculated for every root-cause decision.</p></article>
+      <article><small>Health improvement</small><strong id="healthStat">—</strong><p>Before and after recovery planning.</p></article>
+    </section>
+
+    <section class="workspace">
+      <article class="panel">
+        <div class="panel-head"><div><small>INCIDENT INPUT</small><h2>Failure simulator</h2></div><button id="reset" class="tiny">Reset</button></div>
+        <form id="incidentForm">
+          <div class="grid">
+            <label>Service<input id="service" value="checkout-ai-assistant" required></label>
+            <label>Environment<select id="environment"><option>production</option><option>staging</option><option>development</option><option>test</option></select></label>
+            <label>Status code<input id="statusCode" type="number" value="429" min="0" max="599" required></label>
+            <label>Latency (ms)<input id="latencyMs" type="number" value="9200" min="0" required></label>
+          </div>
+          <label>Error message<textarea id="errorMessage">Rate limit exceeded after upstream timeout</textarea></label>
+          <label>Response body<textarea id="responseBody" placeholder='Optional upstream response, e.g. {"answer":"..."}'></textarea></label>
+          <label>Expected schema<input id="expectedSchema" value="answer, confidence"></label>
+          <button id="submitBtn" class="primary wide" type="submit">Analyze incident</button>
+        </form>
+      </article>
+
+      <article class="panel report-panel">
+        <div class="panel-head"><div><small>LIVE RESULT</small><h2>Incident report</h2></div><span id="state" class="state">Awaiting incident</span></div>
+        <div id="empty" class="empty"><div class="radar"></div><h3>No incident analyzed yet</h3><p>Run the prepared production scenario or submit your own failure payload.</p></div>
+        <div id="error" class="empty hidden"><h3>Analysis failed</h3><p id="errorText"></p></div>
+        <div id="report" class="report hidden">
+          <div class="report-top"><div><small>INCIDENT ID</small><b id="incidentId">—</b></div><span id="severity" class="severity">—</span></div>
+          <div class="cards">
+            <div><small>ROOT CAUSE</small><h3 id="category">—</h3><p id="rootCause">—</p></div>
+            <div><small>RECOVERY STRATEGY</small><h3 id="strategy">—</h3><p id="nextAction">—</p></div>
+          </div>
+          <div class="health"><div><small>SYSTEM HEALTH</small><b><span id="after">—</span>/100</b></div><span id="grade">Grade —</span><div class="track"><i id="fill"></i></div><p>Before <b id="before">—</b> · Improvement <b id="improvement">—</b></p></div>
+          <div class="section"><div class="section-title"><b>Recommended actions</b><span id="mode">—</span></div><div id="actions"></div></div>
+          <div class="section"><div class="section-title"><b>Execution timeline</b><span id="confidence">—</span></div><div id="timeline"></div></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="architecture">
+      <p class="eyebrow">SYSTEM DESIGN</p><h2>One request. Eight controlled stages.</h2>
+      <div class="pipeline">
+        <div><b>01</b><span>Intake</span></div><div><b>02</b><span>Validation</span></div><div><b>03</b><span>Signals</span></div><div><b>04</b><span>Diagnosis</span></div><div><b>05</b><span>Severity</span></div><div><b>06</b><span>Recovery</span></div><div><b>07</b><span>Verification</span></div><div><b>08</b><span>Report</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>Built by Adarsh Shukla</span><span>n8n · JavaScript · Reliability Engineering</span></footer>
+  <script src="./app.js"></script>
+</body>
+</html>
