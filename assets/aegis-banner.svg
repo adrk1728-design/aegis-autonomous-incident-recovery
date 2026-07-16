@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="560" viewBox="0 0 1600 560">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070A0F"/>
+      <stop offset="0.55" stop-color="#0B111A"/>
+      <stop offset="1" stop-color="#07120E"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#72A8FF"/>
+      <stop offset="1" stop-color="#76F7AE"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="12" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#FFFFFF" stroke-opacity=".035"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="560" rx="28" fill="url(#bg)"/>
+  <rect width="1600" height="560" rx="28" fill="url(#grid)"/>
+  <circle cx="1420" cy="90" r="230" fill="#76F7AE" opacity=".06"/>
+  <circle cx="100" cy="520" r="300" fill="#72A8FF" opacity=".06"/>
+  <g opacity=".85">
+    <path d="M1050 114L1225 190L1388 115L1480 280L1388 445L1218 370L1050 446L950 280Z"
+          fill="none" stroke="#76F7AE" stroke-opacity=".34" stroke-width="2"/>
+    <path d="M1050 114L1218 370M1225 190L950 280M1388 115L1218 370M1480 280L1050 446"
+          stroke="#72A8FF" stroke-opacity=".22" stroke-width="2"/>
+    <g fill="#76F7AE" filter="url(#glow)">
+      <circle cx="1050" cy="114" r="7"/><circle cx="1225" cy="190" r="7"/>
+      <circle cx="1388" cy="115" r="7"/><circle cx="1480" cy="280" r="7"/>
+      <circle cx="1388" cy="445" r="7"/><circle cx="1218" cy="370" r="7"/>
+      <circle cx="1050" cy="446" r="7"/><circle cx="950" cy="280" r="7"/>
+    </g>
+  </g>
+  <g transform="translate(110 104)">
+    <rect width="84" height="84" rx="24" fill="#76F7AE"/>
+    <text x="42" y="57" text-anchor="middle" font-family="Arial, sans-serif" font-size="42" font-weight="800" fill="#07100B">A</text>
+    <text x="0" y="150" font-family="Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="10" fill="#F7F9FC">AEGIS</text>
+    <text x="0" y="205" font-family="Arial, sans-serif" font-size="28" font-weight="600" fill="url(#accent)">AUTONOMOUS INCIDENT RECOVERY ENGINE</text>
+    <text x="0" y="260" font-family="Arial, sans-serif" font-size="21" fill="#AAB3C2">
+      Diagnose failures. Standardize recovery. Reduce manual incident triage.
+    </text>
+    <g transform="translate(0 318)" font-family="Arial, sans-serif" font-size="16" font-weight="600">
+      <rect width="122" height="42" rx="21" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".12"/>
+      <text x="61" y="27" text-anchor="middle" fill="#DCE3EC">n8n</text>
+      <rect x="140" width="154" height="42" rx="21" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".12"/>
+      <text x="217" y="27" text-anchor="middle" fill="#DCE3EC">JavaScript</text>
+      <rect x="312" width="192" height="42" rx="21" fill="#FFFFFF" fill-opacity=".06" stroke="#FFFFFF" stroke-opacity=".12"/>
+      <text x="408" y="27" text-anchor="middle" fill="#DCE3EC">Reliability Automation</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="620" viewBox="0 0 1800 620">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#090C12"/>
+      <stop offset="1" stop-color="#0D131B"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#70A5FF"/>
+      <stop offset="1" stop-color="#74F6AD"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="1800" height="620" rx="26" fill="url(#bg)"/>
+  <text x="90" y="78" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#F7F9FC">Aegis execution architecture</text>
+  <text x="90" y="116" font-family="Arial, sans-serif" font-size="18" fill="#8F99A8">A deterministic, guarded pipeline for repeatable incident triage and recovery planning.</text>
+  <path d="M175 332H1625" stroke="url(#line)" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <g font-family="Arial, sans-serif" filter="url(#shadow)">
+    <g transform="translate(70 220)">
+      <rect width="190" height="220" rx="20" fill="#111722" stroke="#72A8FF" stroke-opacity=".35"/>
+      <circle cx="95" cy="54" r="25" fill="#72A8FF" fill-opacity=".16" stroke="#72A8FF"/>
+      <text x="95" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#AFCBFF">01</text>
+      <text x="95" y="110" text-anchor="middle" font-size="21" font-weight="700" fill="#F4F6FA">Intake</text>
+      <text x="95" y="144" text-anchor="middle" font-size="14" fill="#8F99A8">Webhook request</text>
+      <text x="95" y="169" text-anchor="middle" font-size="14" fill="#8F99A8">Correlation ID</text>
+    </g>
+    <g transform="translate(280 220)">
+      <rect width="190" height="220" rx="20" fill="#111722" stroke="#72A8FF" stroke-opacity=".28"/>
+      <circle cx="95" cy="54" r="25" fill="#72A8FF" fill-opacity=".13" stroke="#72A8FF"/>
+      <text x="95" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#AFCBFF">02</text>
+      <text x="95" y="110" text-anchor="middle" font-size="21" font-weight="700" fill="#F4F6FA">Validation</text>
+      <text x="95" y="144" text-anchor="middle" font-size="14" fill="#8F99A8">Contract checks</text>
+      <text x="95" y="169" text-anchor="middle" font-size="14" fill="#8F99A8">Input safety</text>
+    </g>
+    <g transform="translate(490 220)">
+      <rect width="190" height="220" rx="20" fill="#111722" stroke="#78C9D8" stroke-opacity=".28"/>
+      <circle cx="95" cy="54" r="25" fill="#78C9D8" fill-opacity=".13" stroke="#78C9D8"/>
+      <text x="95" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#BDEEF6">03</text>
+      <text x="95" y="110" text-anchor="middle" font-size="21" font-weight="700" fill="#F4F6FA">Detection</text>
+      <text x="95" y="144" text-anchor="middle" font-size="14" fill="#8F99A8">Failure signals</text>
+      <text x="95" y="169" text-anchor="middle" font-size="14" fill="#8F99A8">Schema analysis</text>
+    </g>
+    <g transform="translate(700 220)">
+      <rect width="190" height="220" rx="20" fill="#111722" stroke="#7ADFBF" stroke-opacity=".28"/>
+      <circle cx="95" cy="54" r="25" fill="#7ADFBF" fill-opacity=".13" stroke="#7ADFBF"/>
+      <text x="95" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#BAF5E2">04</text>
+      <text x="95" y="110" text-anchor="middle" font-size="21" font-weight="700" fill="#F4F6FA">Diagnosis</text>
+      <text x="95" y="144" text-anchor="middle" font-size="14" fill="#8F99A8">Root cause</text>
+      <text x="95" y="169" text-anchor="middle" font-size="14" fill="#8F99A8">Confidence score</text>
+    </g>
+    <g transform="translate(910 220)">
+      <rect width="190" height="220" rx="20" fill="#111722" stroke="#76F7AE" stroke-opacity=".32"/>
+      <circle cx="95" cy="54" r="25" fill="#76F7AE" fill-opacity=".13" stroke="#76F7AE"/>
+      <text x="95" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#B8FFD5">05</text>
+      <text x="95" y="110" text-anchor="middle" font-size="21" font-weight="700" fill="#F4F6FA">Severity</text>
+      <text x="95" y="144" text-anchor="middle" font-size="14" fill="#8F99A8">Impact score</text>
+      <text x="95" y="169" text-anchor="middle" font-size="14" fill="#8F99A8">Risk level</text>
+    </g>
+    <g transform="translate(1120 220)">
+      <rect width="190" height="220" rx="20" fill="#111722" stroke="#76F7AE" stroke-opacity=".32"/>
+      <circle cx="95" cy="54" r="25" fill="#76F7AE" fill-opacity=".13" stroke="#76F7AE"/>
+      <text x="95" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#B8FFD5">06</text>
+      <text x="95" y="110" text-anchor="middle" font-size="21" font-weight="700" fill="#F4F6FA">Recovery</text>
+      <text x="95" y="144" text-anchor="middle" font-size="14" fill="#8F99A8">Guarded policy</text>
+      <text x="95" y="169" text-anchor="middle" font-size="14" fill="#8F99A8">Safe repair</text>
+    </g>
+    <g transform="translate(1330 220)">
+      <rect width="190" height="220" rx="20" fill="#111722" stroke="#76F7AE" stroke-opacity=".36"/>
+      <circle cx="95" cy="54" r="25" fill="#76F7AE" fill-opacity=".13" stroke="#76F7AE"/>
+      <text x="95" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#B8FFD5">07</text>
+      <text x="95" y="110" text-anchor="middle" font-size="21" font-weight="700" fill="#F4F6FA">Verification</text>
+      <text x="95" y="144" text-anchor="middle" font-size="14" fill="#8F99A8">Health checks</text>
+      <text x="95" y="169" text-anchor="middle" font-size="14" fill="#8F99A8">Final status</text>
+    </g>
+    <g transform="translate(1540 220)">
+      <rect width="190" height="220" rx="20" fill="#111722" stroke="#76F7AE" stroke-opacity=".4"/>
+      <circle cx="95" cy="54" r="25" fill="#76F7AE" fill-opacity=".13" stroke="#76F7AE"/>
+      <text x="95" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#B8FFD5">08</text>
+      <text x="95" y="110" text-anchor="middle" font-size="21" font-weight="700" fill="#F4F6FA">Report</text>
+      <text x="95" y="144" text-anchor="middle" font-size="14" fill="#8F99A8">Timeline</text>
+      <text x="95" y="169" text-anchor="middle" font-size="14" fill="#8F99A8">Next action</text>
+    </g>
+  </g>
+  <text x="90" y="540" font-family="Arial, sans-serif" font-size="16" fill="#798392">
+    Guardrail principle: destructive actions, credential changes, and uncertain critical incidents require human approval.
+  </text>
+</svg>
