@@ -207,6 +207,52 @@ This does not eliminate engineering judgment. It removes repetitive first-pass a
 | Deployment | Vercel |
 | Testing | PowerShell and curl |
 
+## V2: executable recovery control plane
+
+The repository now includes a Python control plane that turns the original incident-planning
+workflow into a verifiable recovery loop.
+
+The V2 backend provides:
+
+- strict Pydantic incident contracts,
+- SQLite persistence and idempotency protection,
+- deterministic failure diagnosis,
+- policy-based execution gates,
+- bounded retry, JSON repair, schema repair, and controlled fallback actions,
+- human approval for medium-risk recovery,
+- independent post-action verification,
+- Server-Sent Events for live timelines,
+- an intentionally unstable demo API,
+- automated tests and GitHub Actions CI,
+- and Docker Compose for a repeatable local demonstration.
+
+The LLM is deliberately not allowed to execute arbitrary tools. Every automated recovery maps to
+a named, validated Python action. Authentication, credential, infrastructure, destructive and
+unknown failures are escalated instead of guessed.
+
+### Run the complete recovery demo
+
+```bash
+docker compose up --build
+```
+
+Submit the rate-limit scenario:
+
+```bash
+curl -X POST http://localhost:8000/v1/incidents \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: aegis-demo-1" \
+  --data-binary @scenarios/rate-limit.json
+```
+
+The unstable service returns HTTP 429 twice. Aegis applies bounded backoff, succeeds on the third
+attempt, verifies the expected response schema, and only then records the incident as `recovered`.
+
+Interactive API documentation is available at `http://localhost:8000/docs`.
+
+See [the V2 architecture](docs/architecture-v2.md) and
+[the safety model](docs/safety-model.md) for the execution boundaries.
+
 ## Project structure
 
 ```text
@@ -216,6 +262,14 @@ aegis-incident-recovery/
 │   └── aegis-architecture.svg
 ├── workflow/
 │   └── Aegis_Autonomous_Incident_Recovery_Engine.json
+├── backend/
+│   ├── src/aegis/
+│   └── tests/
+├── demo/
+│   └── unstable_api/
+├── scenarios/
+├── docs/
+├── docker-compose.yml
 ├── app.js
 ├── index.html
 ├── styles.css

@@ -1,0 +1,9 @@
+{
+  "service": "content-assistant",
+  "environment": "staging",
+  "statusCode": 200,
+  "errorMessage": "Response parser failed",
+  "responseBody": "Model output: {\"answer\":\"Recovered\",\"confidence\":0.91} end",
+  "expectedSchema": ["answer", "confidence"]
+}
+

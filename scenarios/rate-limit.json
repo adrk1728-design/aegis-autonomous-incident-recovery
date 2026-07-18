@@ -1,0 +1,12 @@
+{
+  "service": "checkout-ai-assistant",
+  "environment": "staging",
+  "statusCode": 429,
+  "latencyMs": 9200,
+  "errorMessage": "Rate limit exceeded after upstream timeout",
+  "responseBody": "",
+  "expectedSchema": ["answer", "confidence"],
+  "attempt": 0,
+  "targetUrl": "http://unstable-api:9000/unstable/rate-limit"
+}
+

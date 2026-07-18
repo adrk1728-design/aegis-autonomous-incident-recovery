@@ -1,0 +1,8 @@
+{
+  "service": "crm-connector",
+  "environment": "production",
+  "statusCode": 401,
+  "errorMessage": "Unauthorized: credential rejected",
+  "responseBody": ""
+}
+
