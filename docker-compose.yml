@@ -1,0 +1,32 @@
+services:
+  aegis-api:
+    build: ./backend
+    environment:
+      AEGIS_DB_PATH: /data/aegis.db
+      AEGIS_ALLOWED_ORIGINS: http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - aegis-data:/data
+    depends_on:
+      unstable-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  unstable-api:
+    build: ./demo/unstable_api
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/health')"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+volumes:
+  aegis-data:
+

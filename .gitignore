@@ -18,3 +18,12 @@ Thumbs.db
 node_modules/
 dist/
 .vercel/
+
+# Python
+__pycache__/
+*.py[cod]
+*.db
+.pytest_cache/
+.ruff_cache/
+.venv/
+.deps/

@@ -1,0 +1,9 @@
+{
+  "service": "lead-assistant",
+  "environment": "staging",
+  "statusCode": 200,
+  "errorMessage": "Schema validation failed",
+  "responseBody": "{\"answer\":\"Hello\"}",
+  "expectedSchema": ["answer", "confidence"]
+}
+
